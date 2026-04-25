@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Loan Approval Prediction</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; color: #1a202c; min-height: 100vh; }
+    header { background: #1a202c; color: white; padding: 16px 24px; display: flex; align-items: center; gap: 12px; }
+    header h1 { font-size: 20px; font-weight: 600; }
+    header span { font-size: 12px; background: #2d3748; padding: 3px 10px; border-radius: 20px; }
+    .main { max-width: 900px; margin: 30px auto; padding: 0 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .card { background: white; border-radius: 12px; padding: 24px; border: 1px solid #e2e8f0; }
+    .card h2 { font-size: 16px; font-weight: 600; margin-bottom: 18px; color: #2d3748; }
+    .form-group { margin-bottom: 14px; }
+    label { font-size: 13px; color: #718096; display: block; margin-bottom: 5px; font-weight: 500; }
+    input, select { width: 100%; padding: 9px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; color: #2d3748; background: #f7fafc; }
+    input:focus, select:focus { outline: none; border-color: #4299e1; background: white; }
+    .slider-row { display: flex; align-items: center; gap: 10px; }
+    .slider-row input[type=range] { flex: 1; }
+    .slider-val { font-size: 14px; font-weight: 600; color: #2d3748; min-width: 40px; text-align: right; }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; background: #1a202c; color: white; margin-top: 8px; }
+    .btn:hover { background: #2d3748; }
+    .btn-preset { background: #edf2f7; color: #4a5568; font-size: 13px; padding: 7px 12px; border-radius: 6px; border: none; cursor: pointer; margin-right: 6px; margin-bottom: 8px; }
+    .result-box { text-align: center; padding: 20px; border-radius: 10px; margin-bottom: 16px; }
+    .result-approved { background: #f0fff4; border: 2px solid #48bb78; }
+    .result-rejected { background: #fff5f5; border: 2px solid #fc8181; }
+    .result-icon { font-size: 36px; margin-bottom: 8px; }
+    .result-label { font-size: 22px; font-weight: 700; }
+    .result-approved .result-label { color: #276749; }
+    .result-rejected .result-label { color: #9b2c2c; }
+    .prob-bar-wrap { margin: 16px 0; }
+    .prob-label { display: flex; justify-content: space-between; font-size: 13px; color: #718096; margin-bottom: 5px; }
+    .prob-bar { height: 10px; background: #e2e8f0; border-radius: 10px; overflow: hidden; }
+    .prob-fill { height: 100%; border-radius: 10px; transition: width 0.6s ease; }
+    .factors-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .factors-table th { text-align: left; color: #a0aec0; font-weight: 500; padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }
+    .factors-table td { padding: 7px 8px; border-bottom: 1px solid #f7fafc; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-good { background: #c6f6d5; color: #276749; }
+    .badge-neutral { background: #fefcbf; color: #744210; }
+    .badge-bad { background: #fed7d7; color: #9b2c2c; }
+    .suggestion { background: #ebf8ff; border-left: 4px solid #4299e1; padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 13px; color: #2c5282; margin-top: 14px; }
+    .risk-badge { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-top: 6px; }
+    .risk-green { background: #c6f6d5; color: #276749; }
+    .risk-amber { background: #fefcbf; color: #744210; }
+    .risk-red { background: #fed7d7; color: #9b2c2c; }
+    .placeholder-msg { text-align: center; color: #a0aec0; padding: 40px 20px; font-size: 14px; }
+    @media (max-width: 640px) { .main { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Loan Approval Prediction</h1>
+  <span>Classification Task</span>
+</header>
+
+<div class="main">
+  <div class="card">
+    <h2>Applicant Details</h2>
+    <div style="margin-bottom:14px;">
+      <button class="btn-preset" onclick="loadPreset('strong')">Strong Profile</button>
+      <button class="btn-preset" onclick="loadPreset('average')">Average Profile</button>
+      <button class="btn-preset" onclick="loadPreset('weak')">Weak Profile</button>
+    </div>
+
+    <div class="form-group">
+      <label>Credit Score (300 – 900)</label>
+      <div class="slider-row">
+        <input type="range" id="credit_score" min="300" max="900" value="700" oninput="sync('credit_score','credit_score_val')"/>
+        <span class="slider-val" id="credit_score_val">700</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Annual Income (₹)</label>
+      <input type="number" id="annual_income" value="600000" min="0" step="10000"/>
+    </div>
+
+    <div class="form-group">
+      <label>Loan Amount (₹)</label>
+      <input type="number" id="loan_amount" value="1500000" min="0" step="10000"/>
+    </div>
+
+    <div class="form-group">
+      <label>Debt-to-Income Ratio (%)</label>
+      <div class="slider-row">
+        <input type="range" id="debt_to_income" min="0" max="100" value="25" oninput="sync('debt_to_income','dti_val')"/>
+        <span class="slider-val" id="dti_val">25%</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Employment Status</label>
+      <select id="employment_status">
+        <option value="salaried">Salaried</option>
+        <option value="self_employed">Self-employed</option>
+        <option value="business">Business Owner</option>
+        <option value="unemployed">Unemployed</option>
+      </select>
+    </div>
+
+    <button class="btn" onclick="predict()">Predict Approval ↗</button>
+  </div>
+
+  <div class="card" id="result-card">
+    <h2>Prediction Result</h2>
+    <div id="result-content">
+      <div class="placeholder-msg">Fill in applicant details and click <strong>Predict Approval</strong> to see the result.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function sync(id, valId) {
+    const v = document.getElementById(id).value;
+    document.getElementById(valId).textContent = id === 'debt_to_income' ? v + '%' : v;
+  }
+
+  function loadPreset(type) {
+    const presets = {
+      strong: { credit_score: 780, annual_income: 1200000, loan_amount: 2000000, debt_to_income: 12, employment_status: 'salaried' },
+      average: { credit_score: 650, annual_income: 500000, loan_amount: 1500000, debt_to_income: 30, employment_status: 'self_employed' },
+      weak: { credit_score: 480, annual_income: 180000, loan_amount: 1000000, debt_to_income: 65, employment_status: 'unemployed' }
+    };
+    const p = presets[type];
+    document.getElementById('credit_score').value = p.credit_score;
+    document.getElementById('credit_score_val').textContent = p.credit_score;
+    document.getElementById('annual_income').value = p.annual_income;
+    document.getElementById('loan_amount').value = p.loan_amount;
+    document.getElementById('debt_to_income').value = p.debt_to_income;
+    document.getElementById('dti_val').textContent = p.debt_to_income + '%';
+    document.getElementById('employment_status').value = p.employment_status;
+  }
+
+  async function predict() {
+    const data = {
+      credit_score: parseInt(document.getElementById('credit_score').value),
+      annual_income: parseInt(document.getElementById('annual_income').value),
+      loan_amount: parseInt(document.getElementById('loan_amount').value),
+      debt_to_income: parseInt(document.getElementById('debt_to_income').value),
+      employment_status: document.getElementById('employment_status').value
+    };
+
+    try {
+      const res = await fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      const result = await res.json();
+      if (result.error) { document.getElementById('result-content').innerHTML = `<div style="color:red">${result.error}</div>`; return; }
+      renderResult(result);
+    } catch(e) {
+      document.getElementById('result-content').innerHTML = `<div style="color:red">Server error</div>`;
+    }
+  }
+
+  function renderResult(r) {
+    const probColor = r.approved ? '#48bb78' : '#fc8181';
+    const riskClass = { green: 'risk-green', amber: 'risk-amber', red: 'risk-red' }[r.risk_color];
+    const rows = r.reasons.map(([factor, value, pts, status]) =>
+      `<tr>
+        <td>${factor}</td>
+        <td>${value}</td>
+        <td><span class="badge badge-${status}">${pts}</span></td>
+      </tr>`).join('');
+
+    document.getElementById('result-content').innerHTML = `
+      <div class="result-box ${r.approved ? 'result-approved' : 'result-rejected'}">
+        <div class="result-icon">${r.approved ? '✅' : '❌'}</div>
+        <div class="result-label">${r.approved ? 'APPROVED' : 'NOT APPROVED'}</div>
+        <div class="risk-badge ${riskClass}">${r.risk}</div>
+      </div>
+
+      <div class="prob-bar-wrap">
+        <div class="prob-label"><span>Approval Probability</span><span style="font-weight:600">${r.probability}%</span></div>
+        <div class="prob-bar">
+          <div class="prob-fill" style="width:${r.probability}%; background:${probColor}"></div>
+        </div>
+      </div>
+
+      <table class="factors-table">
+        <thead><tr><th>Factor</th><th>Value</th><th>Points</th></tr></thead>
+        <tbody>${rows}</tbody>
+        <tfoot><tr><td colspan="2" style="font-weight:600; padding:8px 8px 0">Total Score</td><td style="font-weight:700; padding:8px 8px 0">${r.score}/100</td></tr></tfoot>
+      </table>
+
+      <div class="suggestion">${r.suggestion}</div>`;
+  }
+</script>
+</body>
+</html>

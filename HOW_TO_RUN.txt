@@ -1,0 +1,30 @@
+=============================================
+   LOAN APPROVAL PREDICTION - HOW TO RUN
+=============================================
+
+STEP 1: Install Python
+  - Download from https://python.org
+  - During install, CHECK "Add Python to PATH"
+
+STEP 2: Open Command Prompt in this folder
+  - Open this folder in File Explorer
+  - Click the address bar at the top
+  - Type: cmd
+  - Press Enter
+
+STEP 3: Install Flask
+  - Type this and press Enter:
+    pip install flask
+
+STEP 4: Run the app
+  - Type this and press Enter:
+    python app.py
+
+STEP 5: Open in browser
+  - Open Chrome or any browser
+  - Go to: http://127.0.0.1:5000
+
+STEP 6: To stop the app
+  - Press Ctrl + C in the terminal
+
+=============================================
